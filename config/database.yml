@@ -1,0 +1,44 @@
+# Local development uses the Docker Compose Postgres service on port 5434.
+# Port 5432 is intentionally not the default: another Postgres container on
+# this machine already binds 127.0.0.1:5432.
+#
+# The development password below is only for that local container. Production
+# takes its connection from DATABASE_URL and has no password default.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 10 } %>
+
+development:
+  <<: *default
+  database: healthcare_referrals_development
+  host: <%= ENV.fetch("PGHOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("PGPORT", 5434) %>
+  username: <%= ENV.fetch("PGUSER", "healthcare_referrals") %>
+  password: <%= ENV.fetch("PGPASSWORD", "healthcare_referrals_dev") %>
+  connect_timeout: 5
+  gssencmode: disable
+
+test:
+  <<: *default
+  database: healthcare_referrals_test
+  host: <%= ENV.fetch("PGHOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("PGPORT", 5434) %>
+  username: <%= ENV.fetch("PGUSER", "healthcare_referrals") %>
+  password: <%= ENV.fetch("PGPASSWORD", "healthcare_referrals_dev") %>
+  connect_timeout: 5
+  gssencmode: disable
+
+# DATABASE_URL is required when RAILS_ENV=production. Other environments still
+# parse this section, so the requirement is applied only for a production boot.
+production:
+  <<: *default
+<% if ENV["RAILS_ENV"] == "production" %>
+  url: <%= ENV.fetch("DATABASE_URL") %>
+<% else %>
+  database: healthcare_referrals_production
+  host: <%= ENV.fetch("PGHOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("PGPORT", 5432) %>
+  username: <%= ENV.fetch("PGUSER", "healthcare_referrals") %>
+  password: <%= ENV["HEALTHCARE_REFERRALS_DATABASE_PASSWORD"] %>
+<% end %>

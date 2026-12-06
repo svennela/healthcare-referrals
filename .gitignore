@@ -1,0 +1,29 @@
+# Ignore bundler config because it can contain machine-local build flags.
+/.bundle
+
+# Ignore all logfiles and tempfiles.
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/tmp/pids/*
+!/tmp/pids/.keep
+
+/storage/*
+/tmp/storage/*
+/tmp/cache/*
+/public/assets
+
+# Ignore master key for decrypting credentials and more.
+/config/master.key
+/config/credentials/*.key
+
+# Ignore test artifacts.
+/coverage
+/spec/examples.txt
+
+.byebug_history
+.DS_Store
+.env
+.env.*
+!.env.example

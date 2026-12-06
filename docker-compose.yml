@@ -1,0 +1,47 @@
+# Local infrastructure for healthcare-referrals.
+# Postgres is published on 127.0.0.1:5434 so it does not collide with the
+# Postgres instance already bound to 127.0.0.1:5432.
+# Sidekiq 8 requires Redis 7 or newer.
+name: healthcare-referrals
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: healthcare-referrals-postgres
+    environment:
+      POSTGRES_USER: healthcare_referrals
+      POSTGRES_PASSWORD: healthcare_referrals_dev
+      POSTGRES_DB: healthcare_referrals_development
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthcare_referrals -d healthcare_referrals_development"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: healthcare-referrals-redis
+    # Protected mode would reject the Docker port proxy, which is not a loopback
+    # connection inside the container. The published port is bound to 127.0.0.1.
+    command: ["redis-server", "--appendonly", "yes", "--bind", "0.0.0.0", "--protected-mode", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 3s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
