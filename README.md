@@ -33,6 +33,12 @@ HTTP  ->  Api::PatientsController / Api::ReferralsController
 - `bin/rails referrals:enqueue_open` queues every `pending` or `processing` referral again. That is safe because the processor is idempotent.
 - Logs filter names, date of birth, external id, and notes. Production requires `DATABASE_URL`, `REDIS_URL`, and the Rails master key. CORS is not enabled.
 
+## Boot
+
+`bin/rails` loads the Gemfile, then `config/environment.rb`, then the shared settings in `config/application.rb`. `RAILS_ENV` selects one environment file. `server`, `console`, and `db:prepare` use development. RSpec uses test.
+
+![Rails boot flow from bin/rails through RAILS_ENV to the development, test, and production environment files](docs/rails-boot.png)
+
 ## Run locally
 
 From `healthcare-referrals`, with rbenv on PATH so Ruby 3.3.1 is selected:
@@ -94,3 +100,5 @@ bundle exec rspec
 ```
 
 Seed data is fictional (`SYN-PAT-001` and similar) and `db:seed` aborts in production.
+
+
