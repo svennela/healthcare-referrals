@@ -27,7 +27,10 @@ HTTP  ->  Api::PatientsController / Api::ReferralsController
                                   ->  Referrals::ProcessReferral
 ```
 
-- `GET /health` checks Postgres and Redis. `GET /up` only checks that the process can serve a request.
+- `GET /health` and `GET /up` are liveness probes. They only check that the process can serve a request and never touch Postgres or Redis.
+- `GET /ready` is the readiness probe. It runs `SELECT 1` and returns 503 when Postgres cannot be reached. `connect_timeout: 5` in `config/database.yml` bounds the attempt. Active Record retries a failed connection once, so the worst case is about 10 seconds. Override it with `?connect_timeout=N` in `DATABASE_URL`.
+- `GET /health/redis` is a separate Redis check for monitoring and alerting. It is not part of readiness. Without Redis the API still reads and saves records, and `POST /api/referrals` saves the referral and returns 503 so it can be queued later. Failing readiness on Redis would take every instance out of the load balancer together and turn that partial outage into a full one. Point Redis alerts at this endpoint, and at Sidekiq's queue metrics.
+- Probe responses contain only `ok` or `unavailable`. Failure logs record only the error class.
 - Patients and referrals are created through strong parameters. Referral `status` is not assignable from the client. New referrals start as `pending`.
 - `ProcessReferralJob` retries up to five times. The processor takes a row lock, moves `pending` to `processing`, then to `completed`. A second run finds `completed` and returns. A run that fails after the claim leaves `processing`, and the retry finishes that same row. When Sidekiq exhausts retries, the row becomes `failed` unless it is already `completed`.
 - `bin/rails referrals:enqueue_open` queues every `pending` or `processing` referral again. That is safe because the processor is idempotent.
@@ -83,13 +86,13 @@ List endpoints return at most 100 rows, newest first.
 
 | Status | When |
 | --- | --- |
-| 200 | Successful read or healthy `GET /health` |
+| 200 | Successful read, `GET /health`, `GET /ready` with Postgres reachable, or `GET /health/redis` with Redis reachable |
 | 201 | Patient or referral created and the job was queued |
 | 400 | Missing parameter or malformed JSON |
 | 404 | Unknown patient, referral, or route |
 | 409 | Unique constraint race |
 | 422 | Validation failed |
-| 503 | `/health` dependency is down, or the referral was saved but Redis rejected the job |
+| 503 | `/ready` cannot reach Postgres, `/health/redis` cannot reach Redis, or the referral was saved but Redis rejected the job |
 
 ## Tests
 

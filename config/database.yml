@@ -8,6 +8,11 @@ default: &default
   adapter: postgresql
   encoding: unicode
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 10 } %>
+  # libpq connect_timeout, in seconds. Bounds only opening a connection, so
+  # GET /ready answers 503 instead of hanging when Postgres is unreachable.
+  # It does not limit query time. Applies to every environment, and is merged
+  # with DATABASE_URL in production.
+  connect_timeout: 5
 
 development:
   <<: *default
@@ -16,7 +21,6 @@ development:
   port: <%= ENV.fetch("PGPORT", 5434) %>
   username: <%= ENV.fetch("PGUSER", "healthcare_referrals") %>
   password: <%= ENV.fetch("PGPASSWORD", "healthcare_referrals_dev") %>
-  connect_timeout: 5
   gssencmode: disable
 
 test:
@@ -26,7 +30,6 @@ test:
   port: <%= ENV.fetch("PGPORT", 5434) %>
   username: <%= ENV.fetch("PGUSER", "healthcare_referrals") %>
   password: <%= ENV.fetch("PGPASSWORD", "healthcare_referrals_dev") %>
-  connect_timeout: 5
   gssencmode: disable
 
 # DATABASE_URL is required when RAILS_ENV=production. Other environments still

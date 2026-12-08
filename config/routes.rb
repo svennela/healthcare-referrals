@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
-  # Dependency readiness. /up remains the process liveness probe from Rails.
+  # /health and /up: liveness. /ready: PostgreSQL readiness.
+  # /health/redis: Redis monitoring only, never a readiness gate.
   get "health", to: "health#show"
+  get "health/redis", to: "health#redis"
+  get "ready", to: "health#ready"
   get "up" => "rails/health#show", as: :rails_health_check
 
   namespace :api do

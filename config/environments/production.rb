@@ -24,8 +24,11 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
-  # Load balancers probe health over HTTP before TLS is terminated.
-  config.ssl_options = { redirect: { exclude: ->(request) { request.path.in?([ "/health", "/up" ]) } } }
+  # Probe paths. Load balancers call them over HTTP before TLS is terminated,
+  # and by IP, so they skip the SSL redirect and host authorization below.
+  probe_paths = %w[/health /health/redis /ready /up].freeze
+
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path.in?(probe_paths) } } }
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -60,7 +63,7 @@ Rails.application.configure do
   # Health probes are excluded so a load balancer can call them by IP.
   allowed_hosts = ENV.fetch("APP_HOSTS", "").split(",").map(&:strip).reject(&:empty?)
   config.hosts = allowed_hosts if allowed_hosts.any?
-  config.host_authorization = { exclude: ->(request) { request.path.in?([ "/health", "/up" ]) } }
+  config.host_authorization = { exclude: ->(request) { request.path.in?(probe_paths) } }
 
   # Refuse to boot production without the key that decrypts credentials.
   config.require_master_key = true
